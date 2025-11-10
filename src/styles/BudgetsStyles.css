@@ -380,3 +380,30 @@
     width: 90%;
   }
 }
+.budgets-grid {
+  max-height: 80vh;      /* Or as fits your layout */
+  overflow-y: auto;
+  padding-right: 5px;    /* Space for scrollbar */
+}
+
+
+.analytics-table-scroll {
+  max-height: 60vh;
+  overflow-y: auto;
+  overflow-x: auto;
+  padding-right: 8px;
+}
+
+
+/* For nicely constrained charts */
+.trend-chart-wrapper {
+  max-width: 800px;      /* Controls chart width */
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  background: #fff;
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: 0 0 8px #e4e4e4;
+  margin-bottom: 18px;
+}

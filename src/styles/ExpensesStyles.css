@@ -5,6 +5,14 @@
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 }
 
+
+.table-responsive {
+  max-height: 60vh;    /* or a value that fits your layout */
+  overflow-y: auto;
+  overflow-x: auto;    /* optional, allows horizontal scroll for small screens */
+}
+
+
 /* ===== HEADER ===== */
 .expenses-header {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);

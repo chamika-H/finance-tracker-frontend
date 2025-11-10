@@ -9,6 +9,8 @@ import Budgets from './pages/Budgets';
 import Savings from './pages/Savings';
 import Reports from './pages/Reports';
 import Sync from './pages/Sync';
+import OracleReports from './pages/OracleReports';
+
 
 
 
@@ -56,6 +58,8 @@ function AppContent() {
       <Route path="/reports" element={user ? <Reports /> : <Navigate to="/login" />} />
 
       <Route path="/sync" element={user ? <Sync /> : <Navigate to="/login" />} />
+
+      <Route path="/oracle-reports" element={user ? <OracleReports /> : <Navigate to="/login" />} />
 
    
 

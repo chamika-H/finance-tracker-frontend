@@ -1,8 +1,19 @@
-// import React, { useContext, useState, useEffect } from 'react';
+// import React, { useContext, useState, useEffect, useRef } from 'react';
 // import { useNavigate } from 'react-router-dom';
 // import { AuthContext } from '../context/AuthContext';
 // import api from '../services/api';
-// import '../styles/BudgetsStyles.css'; // Re-use dash styles
+// import '../styles/BudgetsStyles.css';
+// import jsPDF from 'jspdf';
+// import html2canvas from 'html2canvas';
+
+// const features = [
+//   { icon: '🏠', title: 'Dashboard', path: '/dashboard' },
+//   { icon: '📋', title: 'Expenses', path: '/expenses' },
+//   { icon: '📊', title: 'Analytics', path: '/reports' },
+//   { icon: '💰', title: 'Budgets', path: '/budgets' },
+//   { icon: '🎯', title: 'Savings Goals', path: '/savings' },
+//   { icon: '🗃️', title: 'Oracle Reports', path: '/oracle-reports' }
+// ];
 
 // const reportTabs = [
 //   { key: 'budget', label: 'Budget vs Expenses' },
@@ -13,18 +24,25 @@
 // ];
 
 // export default function Reports() {
-//   const { user } = useContext(AuthContext);
+//   const { user, logout } = useContext(AuthContext);
 //   const navigate = useNavigate();
 //   const [active, setActive] = useState('budget');
 //   const [loading, setLoading] = useState(true);
 //   const [budgets, setBudgets] = useState([]);
 //   const [expenses, setExpenses] = useState([]);
-//   // Transaction filters state at top-level for hooks rules
+//   const [savings, setSavings] = useState([]);
 //   const [transSearch, setTransSearch] = useState('');
 //   const [transCategory, setTransCategory] = useState('');
 //   const [transDateFrom, setTransDateFrom] = useState('');
 //   const [transDateTo, setTransDateTo] = useState('');
-  
+
+//   const contentRefs = {
+//     budget: useRef(null),
+//     categories: useRef(null),
+//     trends: useRef(null),
+//     transactions: useRef(null),
+//     savings: useRef(null)
+//   };
 
 //   useEffect(() => {
 //     if (user) fetchData();
@@ -34,18 +52,31 @@
 //   const fetchData = async () => {
 //     setLoading(true);
 //     try {
-//       const [budgetsRes, expensesRes] = await Promise.all([
+//       const [budgetsRes, expensesRes, savingsRes] = await Promise.all([
 //         api.get(`/budgets?userId=${user.id}`),
-//         api.get(`/expenses?userId=${user.id}`)
+//         api.get(`/expenses?userId=${user.id}`),
+//         api.get(`/savings?userId=${user.id}`)
 //       ]);
 //       setBudgets(budgetsRes.data || []);
 //       setExpenses(expensesRes.data || []);
+//       setSavings(savingsRes.data || []);
 //     } catch (err) {
-//       setBudgets([]);
-//       setExpenses([]);
+//       setBudgets([]); setExpenses([]); setSavings([]);
 //     } finally {
 //       setLoading(false);
 //     }
+//   };
+
+//   const handleExportPDF = async () => {
+//     const node = contentRefs[active]?.current;
+//     if (!node) return;
+//     const canvas = await html2canvas(node);
+//     const imgData = canvas.toDataURL('image/png');
+//     const pdf = new jsPDF('p', 'mm', 'a4');
+//     const pdfWidth = pdf.internal.pageSize.getWidth();
+//     const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+//     pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+//     pdf.save(`${active}_report.pdf`);
 //   };
 
 //   if (!user) {
@@ -64,7 +95,7 @@
 
 //   function renderBudgetVsExpenses() {
 //     return (
-//       <div>
+//       <div ref={contentRefs['budget']}>
 //         <h2>Budget vs Expenses</h2>
 //         <div className="budgets-grid">
 //           {budgets.length === 0 ? (
@@ -114,12 +145,10 @@
 //       const cat = exp.category || 'Other';
 //       byCategory[cat] = (byCategory[cat] || 0) + exp.amount;
 //     });
-
 //     const categories = Object.keys(byCategory);
 //     const amounts = Object.values(byCategory);
-
 //     return (
-//       <div>
+//       <div ref={contentRefs['categories']}>
 //         <h2>Expense Breakdown by Category</h2>
 //         {categories.length === 0 ? (
 //           <div style={{ textAlign: 'center', color: '#999' }}>No expenses to report</div>
@@ -194,7 +223,7 @@
 //     const values = months.map(month => byMonth[month]);
 //     const maxAmt = Math.max(...values, 1);
 //     return (
-//       <div>
+//       <div ref={contentRefs['trends']}>
 //         <h2>Monthly Trends</h2>
 //         {months.length === 0 ? (
 //           <div style={{ textAlign: 'center', color: '#999' }}>No expenses for trends</div>
@@ -246,7 +275,6 @@
 //       const matchTo = !transDateTo || d <= new Date(transDateTo);
 //       return matchDesc && matchCat && matchFrom && matchTo;
 //     });
-
 //     const allCategories = Array.from(new Set(expenses.map(x => x.category))).filter(Boolean);
 
 //     function downloadCSV() {
@@ -267,7 +295,7 @@
 //     }
 
 //     return (
-//       <div>
+//       <div ref={contentRefs['transactions']}>
 //         <h2>All Transactions</h2>
 //         <div style={{ margin: '16px 0', display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
 //           <input type="text" placeholder="Search description..." value={transSearch} onChange={e => setTransSearch(e.target.value)} style={{ padding: '8px', borderRadius: 4, border: '1px solid #ccc', minWidth: 180 }} />
@@ -309,7 +337,50 @@
 //   }
 
 //   function renderSavingsProgress() {
-//     return <div><h2>Savings Progress</h2><p>(Coming soon)</p></div>;
+//     return (
+//       <div ref={contentRefs['savings']}>
+//         <h2>Savings Progress</h2>
+//         {savings.length === 0 ? (
+//           <div style={{ textAlign: 'center', color: '#999' }}>No savings goals found.</div>
+//         ) : (
+//           <div className="budgets-grid">
+//             {savings.map(goal => {
+//               const target = goal.targetAmount || goal.target_amount;
+//               const current = goal.currentAmount || goal.current_amount || 0;
+//               const percent = Math.round((current / target) * 100);
+//               const rem = target - current;
+//               return (
+//                 <div key={goal.id} className="budget-card">
+//                   <div className="budget-header">
+//                     <h3 className="budget-title">{goal.goalName || goal.goal_name}</h3>
+//                     <span className={`budget-status ${percent >= 100 ? 'status-safe' : 'status-warning'}`}>{percent}%</span>
+//                   </div>
+//                   <div className="budget-info">
+//                     <div className="budget-row"><span>Target:</span> <strong>Rs. {target.toLocaleString()}</strong></div>
+//                     <div className="budget-row"><span>Saved:</span> <strong>Rs. {current.toLocaleString()}</strong></div>
+//                     <div className="budget-row"><span>Remaining:</span>
+//                       <strong style={{ color: rem > 0 ? '#dc3545' : '#27ae60' }}>
+//                         Rs. {rem > 0 ? rem.toLocaleString() : 0}
+//                       </strong>
+//                     </div>
+//                   </div>
+//                   <div className="progress-section">
+//                     <div className="progress-bar-bg">
+//                       <div className="progress-bar-fill"
+//                         style={{ width: `${Math.min(percent, 100)}%` }}></div>
+//                     </div>
+//                     <div className="progress-text">
+//                       <span>Deadline</span>
+//                       <span>{goal.deadline}</span>
+//                     </div>
+//                   </div>
+//                 </div>
+//               );
+//             })}
+//           </div>
+//         )}
+//       </div>
+//     );
 //   }
 
 //   return (
@@ -330,6 +401,7 @@
 //               onClick={() => setActive(tab.key)}
 //             >{tab.label}</button>
 //           ))}
+//           <button className="add-budget-btn" onClick={handleExportPDF}>Download PDF</button>
 //         </div>
 //         <div>
 //           {loading ? (
@@ -354,6 +426,12 @@
 
 
 
+
+
+
+
+
+
 import React, { useContext, useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
@@ -361,6 +439,15 @@ import api from '../services/api';
 import '../styles/BudgetsStyles.css';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+
+const features = [
+  { icon: '🏠', title: 'Dashboard', path: '/dashboard' },
+  { icon: '📋', title: 'Expenses', path: '/expenses' },
+  { icon: '📊', title: 'Analytics', path: '/reports' },
+  { icon: '💰', title: 'Budgets', path: '/budgets' },
+  { icon: '🎯', title: 'Savings Goals', path: '/savings' },
+  { icon: '🗃️', title: 'Oracle Reports', path: '/oracle-reports' }
+];
 
 const reportTabs = [
   { key: 'budget', label: 'Budget vs Expenses' },
@@ -371,20 +458,18 @@ const reportTabs = [
 ];
 
 export default function Reports() {
-  const { user } = useContext(AuthContext);
+  const { user, logout } = useContext(AuthContext);
   const navigate = useNavigate();
   const [active, setActive] = useState('budget');
   const [loading, setLoading] = useState(true);
   const [budgets, setBudgets] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [savings, setSavings] = useState([]);
-  // Transaction filters state at top-level for hooks rules
   const [transSearch, setTransSearch] = useState('');
   const [transCategory, setTransCategory] = useState('');
   const [transDateFrom, setTransDateFrom] = useState('');
   const [transDateTo, setTransDateTo] = useState('');
 
-  // Refs for PDF generation
   const contentRefs = {
     budget: useRef(null),
     categories: useRef(null),
@@ -416,7 +501,6 @@ export default function Reports() {
     }
   };
 
-  // Universal PDF export button for each tab
   const handleExportPDF = async () => {
     const node = contentRefs[active]?.current;
     if (!node) return;
@@ -445,7 +529,7 @@ export default function Reports() {
 
   function renderBudgetVsExpenses() {
     return (
-      <div ref={contentRefs['budget']}>
+      <div ref={contentRefs['budget']} className="analytics-table-scroll">
         <h2>Budget vs Expenses</h2>
         <div className="budgets-grid">
           {budgets.length === 0 ? (
@@ -498,7 +582,7 @@ export default function Reports() {
     const categories = Object.keys(byCategory);
     const amounts = Object.values(byCategory);
     return (
-      <div ref={contentRefs['categories']}>
+      <div ref={contentRefs['categories']} className="analytics-table-scroll">
         <h2>Expense Breakdown by Category</h2>
         {categories.length === 0 ? (
           <div style={{ textAlign: 'center', color: '#999' }}>No expenses to report</div>
@@ -573,7 +657,7 @@ export default function Reports() {
     const values = months.map(month => byMonth[month]);
     const maxAmt = Math.max(...values, 1);
     return (
-      <div ref={contentRefs['trends']}>
+      <div ref={contentRefs['trends']} className="analytics-table-scroll">
         <h2>Monthly Trends</h2>
         {months.length === 0 ? (
           <div style={{ textAlign: 'center', color: '#999' }}>No expenses for trends</div>
@@ -645,7 +729,7 @@ export default function Reports() {
     }
 
     return (
-      <div ref={contentRefs['transactions']}>
+      <div ref={contentRefs['transactions']} className="analytics-table-scroll">
         <h2>All Transactions</h2>
         <div style={{ margin: '16px 0', display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
           <input type="text" placeholder="Search description..." value={transSearch} onChange={e => setTransSearch(e.target.value)} style={{ padding: '8px', borderRadius: 4, border: '1px solid #ccc', minWidth: 180 }} />
@@ -688,7 +772,7 @@ export default function Reports() {
 
   function renderSavingsProgress() {
     return (
-      <div ref={contentRefs['savings']}>
+      <div ref={contentRefs['savings']} className="analytics-table-scroll">
         <h2>Savings Progress</h2>
         {savings.length === 0 ? (
           <div style={{ textAlign: 'center', color: '#999' }}>No savings goals found.</div>
@@ -734,36 +818,61 @@ export default function Reports() {
   }
 
   return (
-    <div className="budgets-wrapper">
-      <div className="budgets-header">
-        <h1>📊 Reports</h1>
-        <div className="header-actions">
-          <button className="back-btn" onClick={() => navigate('/dashboard')}>← Back</button>
-        </div>
-      </div>
-      <div className="budgets-content">
-        <div style={{ display: 'flex', gap: 16, marginBottom: 32, flexWrap: 'wrap' }}>
-          {reportTabs.map(tab => (
-            <button
-              key={tab.key}
-              className="add-budget-btn"
-              style={active === tab.key ? { background: '#667eea', color: 'white' } : {}}
-              onClick={() => setActive(tab.key)}
-            >{tab.label}</button>
+    <div className="dashboard-outer">
+      <aside className="dashboard-sidebar">
+        <div className="sidebar-logo"><span>💸</span></div>
+        <nav className="sidebar-menu">
+          {features.map(f => (
+            <div
+              className={'menu-item' + (window.location.pathname === f.path ? ' active' : '')}
+              key={f.title}
+              onClick={() => navigate(f.path)}
+            >
+              <span className="menu-icon">{f.icon}</span>
+              <span className="menu-title">{f.title}</span>
+            </div>
           ))}
-          <button className="add-budget-btn" onClick={handleExportPDF}>Download PDF</button>
+        </nav>
+        <div className="sidebar-footer">
+          <button className="logout-btn" onClick={logout}>
+            <span>Logout</span>
+          </button>
         </div>
-        <div>
-          {loading ? (
-            <div style={{ textAlign: 'center', color: '#999', padding: '40px' }}>Loading...</div>
-          ) : active === 'budget' ? renderBudgetVsExpenses()
-            : active === 'categories' ? renderCategoryBreakdown()
-            : active === 'trends' ? renderTrends()
-            : active === 'transactions' ? renderTransactions()
-            : active === 'savings' ? renderSavingsProgress()
-            : null}
+      </aside>
+
+      <main className="dashboard-main reports-main">
+    
+        <div className="budgets-header">
+          <h1>📊 Analytics</h1>
+          <div className="header-actions">
+            <button className="back-btn" onClick={() => navigate('/dashboard')}>← Back</button>
+          </div>
         </div>
-      </div>
+        <div className="budgets-content">
+          <div style={{ display: 'flex', gap: 16, marginBottom: 32, flexWrap: 'wrap' }}>
+            {reportTabs.map(tab => (
+              <button
+                key={tab.key}
+                className="add-budget-btn"
+                style={active === tab.key ? { background: '#667eea', color: 'white' } : {}}
+                onClick={() => setActive(tab.key)}
+              >{tab.label}</button>
+            ))}
+            <button className="add-budget-btn" onClick={handleExportPDF}>Download PDF</button>
+          </div>
+          <div>
+            {loading ? (
+              <div style={{ textAlign: 'center', color: '#999', padding: '40px' }}>Loading...</div>
+            ) : active === 'budget' ? renderBudgetVsExpenses()
+              : active === 'categories' ? renderCategoryBreakdown()
+              : active === 'trends' ? renderTrends()
+              : active === 'transactions' ? renderTransactions()
+              : active === 'savings' ? renderSavingsProgress()
+              : null}
+          </div>
+        </div>
+      </main>
     </div>
   );
 }
+
